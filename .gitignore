@@ -2,6 +2,13 @@
 *.gb
 *.gbc
 *.sav
+# Emulator saves and save states
+*.sa[0-9]
+*.srm
+*.rtc
+*.ss[0-9]
+*.sgm
+*.state
 *.o
 *.map
 *.sym
@@ -11,4 +18,7 @@ __pycache__/
 *.pyc
 tools/rgbds/
 tools/mgbdis/
+scratch*
 .DS_Store
+Thumbs.db
+.idea/

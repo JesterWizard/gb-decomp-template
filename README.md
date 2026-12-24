@@ -29,6 +29,10 @@ python3 tools/decomp/report_status.py
 Then follow [docs/new-game-checklist.md](docs/new-game-checklist.md) and
 [docs/pipeline.md](docs/pipeline.md).
 
+## Improving the template
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). CI checks syntax and runs `make selftest`.
+
 ## Not included
 
 - **C matching.** If your game was built with SDCC/GBDK, use the GBA template's matcher design

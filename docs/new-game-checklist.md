@@ -8,7 +8,7 @@ the first real run as the real test and fix the template when something breaks.
 ## 0. Prerequisites
 
 ```bash
-sudo apt install -y git python3 curl xz-utils rsync
+sudo apt install -y git python3 curl xz-utils
 cp /path/to/clean_dump.gb baserom.gb      # or baserom.gbc; gitignored, never commit it
 ```
 

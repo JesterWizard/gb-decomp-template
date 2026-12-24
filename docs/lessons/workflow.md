@@ -22,6 +22,45 @@ architecture-independent, plus the GB-specific loop.
 - **Report `make` explicitly**, commit only when asked, never with a failing compare.
 - **Ping when done:** `tools/notify_done.sh "<game> decomp" "<summary>"` as the last step.
 
+## Choosing what to do next
+
+- **Measure before planning a batch.** `report_status.py` first. Finish free work before new
+  work: suspects, names recorded but not applied (`symbols.py apply` warnings), stubs that
+  still say TODO. Interrupted sessions leave these behind.
+- **Order by leverage, not by address.** `symbols.py list --unnamed --by-callers` puts the
+  most-called functions first; each one makes many callers readable.
+- **Classify the problem before working on it.** A data-as-code region, an unnamed leaf and a
+  banked dispatcher need different methods. One list sorted by size or address hides that.
+- **Name clones together.** Copy the reasoning from an understood sibling and check only what
+  differs.
+- **Time-box a name.** If a few minutes of reading does not produce evidence, keep
+  `Call_BBB_AAAA`, note what you learned, and move on.
+
+## Keeping the context small
+
+- Do not re-read long docs every session. Start with the scripts and open a doc by the
+  symptom you have.
+- Print the top few rows of a sweep or search, not the whole table or listing.
+- An old note, doc or name is a hypothesis. Re-check it against the current asm before
+  building on it.
+- Write a lesson down when something cost you real time: symptom, cause, fix. A new lesson
+  that replaces an old one should remove it, so two files never give different rules.
+
+## Parallel agents
+
+- Workers are **read-only**: each gets its own scratch directory and a list that no other
+  worker has, and reports proposed names with evidence. One integrator runs `symbols.py`,
+  `apply` and `make compare`. Two writers would overwrite `analysis/symbols.json` and share
+  one ROM. (`.claude/skills/orchestrate/` runs editing workers one at a time instead.)
+- A worker's report is a claim. Rebuild and spot-check its evidence before accepting it.
+- Before `git add`, run `python3 tools/decomp/clean_root.py`: stray shell redirects leave odd
+  files at the repository root.
+
+## Emulator / save testing
+
+- An emulator that finds a `.sav` next to the ROM writes to it. Always test on a copy of a
+  real save.
+
 ## GB specific
 
 - Fix data-as-code *first*. Every later analysis (call graph, RAM refs) is polluted by

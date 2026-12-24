@@ -7,7 +7,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 cd "$ROOT"
-rsync -a --exclude .git --exclude build ./ "$TMP/"
+tar --exclude=./.git --exclude=./build -cf - . | tar -xf - -C "$TMP"
 cd "$TMP"
 export PATH="$TMP/tools/rgbds:$PATH"
 command -v rgbasm >/dev/null || { echo "selftest: rgbasm missing (bash build_tools.sh)"; exit 1; }
@@ -62,9 +62,19 @@ python3 tools/decomp/document.py
 python3 tools/decomp/tier.py
 python3 tools/decomp/report_status.py | head -8
 
+echo "== most-called first, and docs follow a rename"
+python3 tools/decomp/symbols.py list --unnamed --by-callers | tee /tmp/unnamed.$$ 
+grep -q "callers" /tmp/unnamed.$$; rm -f /tmp/unnamed.$$
+printf '# ClearMem\n\nZeroes BC bytes at HL.\n' > docs/functions/ClearMem.md
+python3 tools/decomp/symbols.py set 00:0184 ZeroMemory --confidence high --evidence "zeroes BC bytes starting at HL"
+test ! -e docs/functions/ClearMem.md && grep -q "^# ZeroMemory" docs/functions/ZeroMemory.md
+grep -q "Zeroes BC bytes" docs/functions/ZeroMemory.md
+python3 tools/decomp/symbols.py apply
+make compare | tail -1
+
 echo "== freeze + carve"
 python3 tools/decomp/redisasm.py --freeze
-python3 tools/decomp/carve.py ClearMem Call_000_018c engine/memory.asm
+python3 tools/decomp/carve.py ZeroMemory Call_000_018c engine/memory.asm
 make compare | tail -1
 test -f src/engine/memory.asm
 

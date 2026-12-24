@@ -43,6 +43,7 @@ make disasm && make compare
 # stage 2 and always: name what you understand, with evidence
 python3 tools/decomp/symbols.py set 00:0184 ClearMem --confidence high --evidence "..."
 python3 tools/decomp/symbols.py ram C000 wFrameCounter --evidence "..."
+python3 tools/decomp/symbols.py list --unnamed --by-callers | head   # what to name next
 python3 tools/decomp/symbols.py apply && make compare
 make analyze document tier
 tools/notify_done.sh "<game> decomp" "Session finished: N named, make compare OK"
@@ -91,6 +92,8 @@ it succeeded.
 | Docs | `tools/decomp/document.py` | `docs/banks.md`, `docs/ram-map.md`, `docs/functions/*.md` stubs |
 | Status | `tools/decomp/report_status.py` | Progress summary |
 | Carve | `tools/decomp/carve.py` | Move a label range into its own module file, ROM-identical, auto-rollback |
+| Stray files | `tools/decomp/clean_root.py` | List (or `--delete`) untracked root files before committing |
+| Orchestration | `.claude/skills/orchestrate/` | `/orchestrate`: Opus plans and verifies, Haiku workers do the edits |
 | Self test | `tests/selftest.sh` (`make selftest`) | Whole pipeline on a synthetic ROM |
 | Disassembler | `tools/mgbdis/` | Fetched by `build_tools.sh` |
 | Assembler | `tools/rgbds/` or system RGBDS ≥ 0.8 | `rgbasm`, `rgblink`, `rgbfix` |
@@ -117,7 +120,7 @@ it succeeded.
 | New game, day zero | [docs/new-game-checklist.md](docs/new-game-checklist.md) |
 | How the pipeline works | [docs/pipeline.md](docs/pipeline.md) |
 | GB asm conventions, naming | [docs/lessons/gb-conventions.md](docs/lessons/gb-conventions.md) |
-| Process lessons | [docs/lessons/workflow.md](docs/lessons/workflow.md) |
+| Process lessons (batch order, parallel agents) | [docs/lessons/workflow.md](docs/lessons/workflow.md) |
 | Progress | `report_status.py`, `docs/banks.md`, `docs/ram-map.md` |
 
 ## Escalation (only then ask the user)
