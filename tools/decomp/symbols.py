@@ -115,7 +115,11 @@ def cmd_ram(a) -> int:
     check_name(a.name, d, k)
     if a.confidence != "low" and not a.evidence:
         sys.exit("error: medium/high confidence needs at least one --evidence line")
+    prev = d["ram"].get(k, {})
     d["ram"][k] = {"name": a.name, "size": a.size, "confidence": a.confidence, "evidence": a.evidence or []}
+    old = prev.get("was") or prev.get("name")
+    if old and old != a.name:
+        d["ram"][k]["was"] = old  # `apply` renames the old identifier in src/
     common.save_json(SYMBOLS, d)
     print(f"ram {k} = {a.name} (size {a.size})")
     return 0
@@ -218,6 +222,9 @@ def cmd_apply(a) -> int:
             s["applied"] = s["name"]
         else:
             print(f"warning: no label found for {k} ({s['name']}); build or `make disasm` first", file=sys.stderr)
+    for v in d["ram"].values():
+        if v.get("was"):
+            mapping[v.pop("was")] = v["name"]
     ram = {int(k, 16): v["name"] for k, v in d["ram"].items()}
     changed = 0
     for f in common.asm_files():

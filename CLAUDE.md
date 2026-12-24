@@ -93,6 +93,10 @@ it succeeded.
 | Status | `tools/decomp/report_status.py` | Progress summary |
 | Carve | `tools/decomp/carve.py` | Move a label range into its own module file, ROM-identical, auto-rollback |
 | Stray files | `tools/decomp/clean_root.py` | List (or `--delete`) untracked root files before committing |
+| Missing labels | `tools/decomp/addlabel.py`, `datalabel.py` | Stage 2: label code entry points / split `db` runs |
+| Batch naming | `tools/decomp/batch_name.py` | Names + prose from one JSON file; `review_names.py` lists the weak ones |
+| Runtime trace | `tools/decomp/trace_run.py` | Which functions execute in PyBoy (`pip install pyboy`) |
+| Graphics | `tools/decomp/gfxdump.py` | Banks as 2bpp tile sheets in `docs/gfx/` (`pip install pillow`) |
 | Orchestration | `.claude/skills/orchestrate/` | `/orchestrate`: Opus plans and verifies, Haiku workers do the edits |
 | Self test | `tests/selftest.sh` (`make selftest`) | Whole pipeline on a synthetic ROM |
 | Disassembler | `tools/mgbdis/` | Fetched by `build_tools.sh` |

@@ -22,3 +22,5 @@ scratch*
 .DS_Store
 Thumbs.db
 .idea/
+# Extracted game graphics (tools/decomp/gfxdump.py)
+docs/gfx/

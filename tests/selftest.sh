@@ -60,7 +60,7 @@ echo "== docs + tier + status"
 make analyze >/dev/null
 python3 tools/decomp/document.py
 python3 tools/decomp/tier.py
-python3 tools/decomp/report_status.py | head -8
+python3 tools/decomp/report_status.py | sed -n 1,8p
 
 echo "== most-called first, and docs follow a rename"
 python3 tools/decomp/symbols.py list --unnamed --by-callers | tee /tmp/unnamed.$$ 
@@ -77,5 +77,28 @@ python3 tools/decomp/redisasm.py --freeze
 python3 tools/decomp/carve.py ZeroMemory Call_000_018c engine/memory.asm
 make compare | tail -1
 test -f src/engine/memory.asm
+
+echo "== stage-2 helpers: RAM rename, labels, batch names, review"
+python3 tools/decomp/symbols.py ram C000 wTick --evidence "inc'd every frame in the VBlank handler"
+python3 tools/decomp/symbols.py apply
+grep -q "wTick" src/bank_000.asm && ! grep -rq "wFrameCounter" src/*.asm src/engine
+python3 tools/decomp/addlabel.py 00:0186
+grep -q "^Call_000_0186:" src/engine/memory.asm
+echo '[{"at":"00:0186","name":"ClearLoop","conf":"medium","ev":"counter step inside ZeroMemory"}]' > batch.json
+python3 tools/decomp/batch_name.py batch.json
+grep -q "ClearLoop" src/engine/memory.asm
+python3 tools/decomp/datalabel.py 00:0114=LogoSecondRow
+grep -q "^LogoSecondRow:" src/bank_000.asm
+python3 tools/decomp/review_names.py
+grep -q ClearLoop docs/naming-review.md
+if python3 -c "import PIL" 2>/dev/null; then python3 tools/decomp/gfxdump.py 0 && test -s docs/gfx/bank_00.png; fi
+if python3 -c "import pyboy" 2>/dev/null; then python3 tools/decomp/trace_run.py 600 && grep -q ZeroMemory analysis/trace.json; fi
+python3 - <<'PY'
+import sys
+sys.path.insert(0, "tools/decomp")
+import common
+assert common.instr_size("db", r'"a\nb\\", 0') == 5  # escapes are one byte each
+PY
+make compare | tail -1
 
 echo "selftest OK"
