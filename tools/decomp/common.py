@@ -114,6 +114,12 @@ def asm_files() -> list[Path]:
     return sorted(p for p in SRC.rglob("*.asm") if p.is_file())
 
 
+def bank_file(bank: int) -> Path:
+    """src/bank_XXX.asm for this bank, or bank_XXX_<topic>.asm once it has been renamed."""
+    found = sorted(SRC.glob(f"bank_{bank:03x}_*.asm"))
+    return found[0] if found else SRC / f"bank_{bank:03x}.asm"
+
+
 # ---------------------------------------------------------------------------
 # Asm line parsing
 # ---------------------------------------------------------------------------
@@ -200,7 +206,7 @@ def _data_size(mn: str, ops: str) -> int | None:
         n = 0
         for a in args:
             if a.startswith('"') and a.endswith('"') and len(a) >= 2:
-                n += len(a[1:-1].replace("\\\\", "\\").replace('\\"', '"'))
+                n += len(re.sub(r"\\.", "x", a[1:-1]))  # every escape (\\ \" \n ...) is one byte
             else:
                 n += 1
         return n

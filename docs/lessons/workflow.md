@@ -58,8 +58,10 @@ architecture-independent, plus the GB-specific loop.
 
 ## Emulator / save testing
 
-- An emulator that finds a `.sav` next to the ROM writes to it. Always test on a copy of a
-  real save.
+- Emulators write battery saves next to the ROM (PyBoy: `<rom>.ram`, on `stop()`). Test a real
+  save on a copy of both ROM and save in a temp directory, or call `stop(save=False)`.
+- A trace is ground truth for what ran, not for what did not: a function that never executed in
+  a scripted session is still a static guess.
 
 ## GB specific
 

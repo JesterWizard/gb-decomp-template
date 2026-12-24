@@ -35,6 +35,9 @@ def main() -> int:
     print(f"  RAM symbols: {len(sym['ram'])}   named code symbols: {len(sym['symbols'])}")
     print(f"  Suspect data-as-code regions: {len(susp)}"
           + ("  <- fix these first (symbols.py block data ...; make disasm)" if susp and not common.FROZEN.exists() else ""))
+    unl = common.load_json(common.ANALYSIS / "unlabelled_code.json", [])
+    if unl:
+        print(f"  Unlabelled code after jumps: {len(unl)} regions  (label entry points with addlabel.py)")
     print(f"  src/ frozen: {'yes' if common.FROZEN.exists() else 'no (mgbdis stage)'}")
     print()
     print("  Bank   code   data    pad funcs named")

@@ -10,6 +10,8 @@ Writes analysis/:
   ram.json        every WRAM/HRAM/SRAM/VRAM address touched: readers, writers, symbol
   banks.json      per-bank bytes of code/data, entries, named share
   suspects.json   probable data decoded as code (stage-1 work list)
+  unlabelled_code.json  only once src/ is frozen: plausible instructions after an unconditional
+                  jump with no label (entered by a computed jump, or dead); not data
 
 A "function" is a label that is a call/rst target, an interrupt/entry vector, or a
 symbols.json entry of kind `function`. Other labels are internal to the function
@@ -116,6 +118,7 @@ def main() -> int:
     # --- instruction-length model check -----------------------------------
     mismatches = 0
     suspects = []
+    unlabelled = []
     for idx, l in enumerate(labels):
         if l.addr is None:
             continue
@@ -123,10 +126,13 @@ def main() -> int:
         dead_start = None
         dead_real = False
         terminated = False
+        dead_db = False
         for ln, mn, ops in l.items:
             sz = common.instr_size(mn, ops)
             if terminated and mn not in common.DATA_DIRECTIVES and dead_start is None:
                 dead_start = (ln, pc)
+            if dead_start is not None and mn in common.DATA_DIRECTIVES:
+                dead_db = True  # undecodable bytes after the jump
             if dead_start is not None and not (mn == "nop" or (mn == "rst" and ops.strip().lower() == "$38")):
                 dead_real = True  # more than 0x00 / 0xFF padding
             if sz is None:
@@ -142,9 +148,14 @@ def main() -> int:
         if dead_start and dead_real:
             ln, addr = dead_start
             end = pc
-            suspects.append({"after": l.name, "key": common.key(l.bank or 0, addr), "line": ln, "file": str(l.path.relative_to(common.ROOT)),
-                             "approx_size": end - addr,
-                             "reason": "code after an unconditional jump/ret with no label (unreachable unless entered by an unlabelled indirect jump) - probably data"})
+            rec = {"after": l.name, "key": common.key(l.bank or 0, addr), "line": ln, "file": str(l.path.relative_to(common.ROOT)),
+                   "approx_size": end - addr}
+            # In stage 1 everything here is a suspect. After the freeze the data has been marked, so
+            # instructions that assemble cleanly are usually real code reached through a computed jump.
+            if dead_db or not common.FROZEN.exists():
+                suspects.append({**rec, "reason": "code after an unconditional jump/ret with no label (unreachable unless entered by an unlabelled indirect jump) - probably data"})
+            else:
+                unlabelled.append({**rec, "reason": "instructions after an unconditional jump/ret with no label: computed-jump entry or dead code"})
     if args.check:
         print(f"check: {mismatches} label(s) disagree with the instruction-length model")
 
@@ -280,8 +291,9 @@ def main() -> int:
     common.save_json(ANALYSIS / "ram.json", ram_out)
     common.save_json(ANALYSIS / "banks.json", banks)
     common.save_json(ANALYSIS / "suspects.json", suspects)
+    common.save_json(ANALYSIS / "unlabelled_code.json", unlabelled)
     print(f"analyze: {len(functions)} functions, {len(datas)} data blocks, {len(ram_out)} RAM addresses, "
-          f"{len(suspects)} suspect data-as-code region(s)")
+          f"{len(suspects)} suspect data-as-code region(s), {len(unlabelled)} unlabelled-code region(s)")
     return 0
 
 
