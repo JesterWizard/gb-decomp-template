@@ -7,3 +7,7 @@
 Makefile text eol=lf
 *.mk text eol=lf
 *.sha1 text eol=lf
+*.py text eol=lf
+*.yml text eol=lf
+*.png binary
+*.bin binary

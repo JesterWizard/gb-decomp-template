@@ -12,7 +12,7 @@ reference follows and the rename is recorded with its evidence.
   symbols.py block data 00:01a0 20 [--stride 3]     # also: code, text, padding, image
   symbols.py generate      # rewrite baserom.sym (consumed by mgbdis) from the json
   symbols.py apply         # rename identifiers / RAM operands inside src/*.asm
-  symbols.py list [--unnamed]
+  symbols.py list [--unnamed [--by-callers]]
   symbols.py import-sym FILE.sym   # e.g. an emulator-generated code map
 
 Rules for names: unique, [A-Za-z_][A-Za-z0-9_]*, evidence required for anything
@@ -69,6 +69,20 @@ def check_name(name: str, data: dict, k: str | None) -> None:
             sys.exit(f"error: {name} already names RAM {other}")
 
 
+def move_function_doc(old: str, new: str) -> None:
+    """Keep hand-written prose with the function when it is renamed."""
+    src, dst = common.DOCS / "functions" / f"{old}.md", common.DOCS / "functions" / f"{new}.md"
+    if not src.is_file():
+        return
+    if dst.exists():
+        print(f"warning: {dst.name} already exists; merge {src.name} into it by hand", file=sys.stderr)
+        return
+    text = re.sub(rf"\A# {re.escape(old)}[ \t]*$", f"# {new}", src.read_text(), count=1, flags=re.M)
+    dst.write_text(text)
+    src.unlink()
+    print(f"moved docs/functions/{old}.md -> {new}.md")
+
+
 def cmd_set(a) -> int:
     d = load()
     k = norm_key(a.where)
@@ -76,6 +90,8 @@ def cmd_set(a) -> int:
     if a.confidence != "low" and not a.evidence:
         sys.exit("error: medium/high confidence needs at least one --evidence line")
     prev = d["symbols"].get(k, {})
+    if prev and prev["name"] != a.name:
+        move_function_doc(prev["name"], a.name)
     entry = {
         "name": a.name,
         "kind": a.kind,
@@ -245,8 +261,17 @@ def cmd_list(a) -> int:
     if a.unnamed:
         syms = common.parse_sym()
         named = {common.parse_key(k) for k in d["symbols"]}
-        for name, (b, ad) in sorted(syms.items(), key=lambda x: x[1]):
-            if common.AUTO_RE.match(name) and (b, ad) not in named:
+        rows = [(b, ad, name) for name, (b, ad) in syms.items()
+                if common.AUTO_RE.match(name) and (b, ad) not in named]
+        if a.by_callers:
+            funcs = common.load_json(ANALYSIS / "functions.json", {})
+            if not funcs:
+                sys.exit("error: --by-callers needs analysis/functions.json; run `make analyze`")
+            ranked = [(len(funcs[n]["callers"]), b, ad, n) for b, ad, n in rows if n in funcs]
+            for calls, b, ad, name in sorted(ranked, key=lambda r: (-r[0], r[1], r[2])):
+                print(f"{common.key(b, ad)} {name}  callers {calls}")
+        else:
+            for b, ad, name in sorted(rows):
                 print(f"{common.key(b, ad)} {name}")
         return 0
     for k in sorted(d["symbols"]):
@@ -300,7 +325,9 @@ def main() -> int:
     sub.add_parser("generate").set_defaults(fn=cmd_generate)
     p = sub.add_parser("apply"); p.add_argument("--immediates", action="store_true", help="also rename `ld rr, $xxxx` immediates that equal a RAM symbol")
     p.set_defaults(fn=cmd_apply)
-    p = sub.add_parser("list"); p.add_argument("--unnamed", action="store_true"); p.set_defaults(fn=cmd_list)
+    p = sub.add_parser("list"); p.add_argument("--unnamed", action="store_true")
+    p.add_argument("--by-callers", action="store_true", help="with --unnamed: functions only, most-called first")
+    p.set_defaults(fn=cmd_list)
     p = sub.add_parser("import-sym"); p.add_argument("file"); p.set_defaults(fn=cmd_import)
     a = ap.parse_args()
     return a.fn(a)
